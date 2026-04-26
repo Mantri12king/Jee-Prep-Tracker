@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEE COMMAND CENTER Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-purple: #c084fc;
+            --text-main: #f1f5f9;
+            --text-dim: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1300px; margin: 0 auto; }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        /* Search Bar Styles */
+        .search-container {
+            margin: 20px auto 40px auto;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 25px;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: white;
+            font-size: 1.1rem;
+            outline: none;
+            transition: 0.3s;
+            box-sizing: border-box;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-blue);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* Navigation & Sync Tools */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .nav-tabs { display: flex; gap: 10px; }
+
+        .tab-trigger {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 10px 20px;
+            border-radius: 100px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .tab-trigger.active {
+            background: var(--accent-blue);
+            color: #000;
+            border-color: var(--accent-blue);
+        }
+
+        .sync-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* Table Design */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        th { text-align: left; padding: 15px; color: var(--text-dim); font-size: 0.8rem; text-transform: uppercase; }
+        td { background: rgba(255, 255, 255, 0.03); padding: 15px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        tr.hidden-row { display: none; }
+
+        input[type="checkbox"] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--accent-blue);
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        input[type="checkbox"]:checked { background: var(--accent-blue); }
+        input[type="checkbox"]:checked::after { content: '✓'; position: absolute; color: #000; font-size: 12px; left: 3px; top: -2px; font-weight: bold; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>JEE COMMAND CENTER</h1>
+        <div class="search-container">
+            <input type="text" id="chapterSearch" class="search-input" placeholder="Search for a chapter (e.g. 'Rotational', 'Mole', 'Vectors')..." onkeyup="handleSearch()">
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="glass-card">
+            <h3>Readiness Heatmap</h3>
+            <canvas id="radarChart"></canvas>
+        </div>
+        <div class="glass-card">
+            <h3>Mission Status</h3>
+            <div id="stats-container">
+                <div style="margin-bottom:15px">Physics <span id="p-stat" style="float:right; color:var(--accent-blue)">0%</span></div>
+                <div style="margin-bottom:15px">Chemistry <span id="c-stat" style="float:right; color:var(--accent-green)">0%</span></div>
+                <div>Mathematics <span id="m-stat" style="float:right; color:var(--accent-purple)">0%</span></div>
+            </div>
+            <hr style="border:0; border-top:1px solid var(--border); margin:20px 0;">
+            <div style="display:flex; gap:10px;">
+                <button class="sync-btn" onclick="exportData()">Copy Sync Data</button>
+                <button class="sync-btn" onclick="importData()">Paste Sync Data</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="nav-tabs">
+            <button class="tab-trigger active" onclick="showSubject('physics')">Physics</button>
+            <button class="tab-trigger" onclick="showSubject('chemistry')">Chemistry</button>
+            <button class="tab-trigger" onclick="showSubject('math')">Mathematics</button>
+        </div>
+    </div>
+
+    <div id="subject-container" class="glass-card">
+        <div id="physics" class="subject-section">
+            <div class="table-wrap"><table id="physics-table"></table></div>
+        </div>
+        <div id="chemistry" class="subject-section hidden">
+            <div class="table-wrap"><table id="chemistry-table"></table></div>
+        </div>
+        <div id="math" class="subject-section hidden">
+            <div class="table-wrap"><table id="math-table"></table></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const syllabus = {
+        physics: ["Basic Maths", "Units & Dimensions", "Kinematics", "Laws of Motion", "Friction", "Circular Motion", "Work, Power & Energy", "Centre of Mass", "Rotational Motion", "SHM", "Waves & Doppler's Effect", "Properties of Matter", "Fluid Mechanics", "Thermal Physics", "Kinetic Theory of Gases", "Thermodynamics", "Electrostatics", "Gravitation", "Capacitance", "Current Electricity", "Magnetic Effects", "Magnetism & Matter", "EMI", "Alternating Current", "EM Waves", "Ray Optics", "Wave Optics", "Optical Instruments", "Dual Nature", "Atoms & Nuclei", "Error & Measurement", "Semiconductors", "All Experiments"],
+        chemistry: ["Mole Concept", "Atomic Structure", "States of Matter (ADV)", "Chemical Equilibrium", "lonic Equilibrium", "Thermodynamics", "Redox Reactions", "Liquid Solutions", "Electrochemistry", "Chemical Kinetics", "Solid State (ADV)", "Surface Chemistry (ADV)", "IUPAC Nomenclature", "GOC", "Isomerism", "Hydrocarbons", "Haloalkanes & Haloarenes", "Alcohols & Phenols", "Ethers", "Aldehyde & Ketones", "Carboxylic Acid", "Amines", "Biomolecules", "Polymers (ADV)", "Practical Organic Chem", "Periodic Table", "Chemical Bonding", "S-Block (ADV)", "P-Block", "Coordination Compounds", "D&F Block", "Metallurgy (ADV)", "Salt Analysis", "Chem in Everyday Life (ADV)", "Hydrogen and compounds", "Environmental Pollution", "Qualitative Analysis"],
+        math: ["Basic Maths", "Sets & Relations", "Logarithm", "Trigonometric Identities", "Trigonometric Equations", "Quadratic Equations", "Sequence & Series", "Binomial Theorem", "Permutation & Combination", "Straight Lines", "Circles", "Parabola", "Ellipse", "Hyperbola", "Complex Number", "Solutions of Triangle", "Mathematical Reasoning", "Matrices", "Determinants", "Relations & Functions", "Inverse Trigo Functions", "Limits", "Continuity & Differentiability", "Differntiation", "Application of Derivatives", "Indefinite Integration", "Definite Integration", "Area Under Curve", "Differential Equations", "Vectors", "3-D Geometry", "Probability", "Statistics", "Linear Programing"]
+    };
+
+    const columns = ["Basics", "Mains", "ADV", "Material", "DPPs", "Notes", "PYQs", "Rev"];
+    let radarChart;
+
+    function init() {
+        Object.keys(syllabus).forEach(sub => {
+            const table = document.getElementById(`${sub}-table`);
+            table.innerHTML = `<tr><th>Topic</th>${columns.map(c => `<th>${c}</th>`).join('')}</tr>`;
+
+            syllabus[sub].forEach(topic => {
+                let row = table.insertRow();
+                row.dataset.topicName = topic.toLowerCase();
+                row.insertCell(0).innerText = topic;
+                columns.forEach((col, idx) => {
+                    let cell = row.insertCell(idx + 1);
+                    let cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.dataset.subject = sub;
+                    cb.id = `pro-${sub}-${topic}-${col}`;
+                    cb.onchange = updateProgress;
+                    if(localStorage.getItem(cb.id)) cb.checked = true;
+                    cell.appendChild(cb);
+                });
+            });
+        });
+        initChart();
+        updateProgress();
+    }
+
+    function handleSearch() {
+        const query = document.getElementById('chapterSearch').value.toLowerCase();
+        const rows = document.querySelectorAll('tr[data-topic-name]');
+        
+        rows.forEach(row => {
+            const text = row.dataset.topicName;
+            if (text.includes(query)) {
+                row.classList.remove('hidden-row');
+            } else {
+                row.classList.add('hidden-row');
+            }
+        });
+    }
+
+    function showSubject(subId) {
+        document.querySelectorAll('.subject-section').forEach(s => s.classList.add('hidden'));
+        document.querySelectorAll('.tab-trigger').forEach(t => t.classList.remove('active'));
+        document.getElementById(subId).classList.remove('hidden');
+        event.target.classList.add('active');
+        // Clear search when switching tabs to avoid confusion
+        document.getElementById('chapterSearch').value = '';
+        handleSearch();
+    }
+
+    function updateProgress() {
+        const scores = { physics: 0, chemistry: 0, math: 0 };
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            if(cb.checked) {
+                scores[cb.dataset.subject]++;
+                localStorage.setItem(cb.id, 'true');
+            } else {
+                localStorage.removeItem(cb.id);
+            }
+        });
+
+        const getPerc = (sub) => ((scores[sub] / (syllabus[sub].length * columns.length)) * 100).toFixed(1);
+        const p = getPerc('physics'), c = getPerc('chemistry'), m = getPerc('math');
+        
+        document.getElementById('p-stat').innerText = p + '%';
+        document.getElementById('c-stat').innerText = c + '%';
+        document.getElementById('m-stat').innerText = m + '%';
+
+        radarChart.data.datasets[0].data = [p, c, m];
+        radarChart.update();
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        radarChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Physics', 'Chemistry', 'Mathematics'],
+                datasets: [{
+                    label: 'Readiness %',
+                    data: [0, 0, 0],
+                    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+                    borderColor: '#38bdf8',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                scales: { r: { suggestedMin: 0, suggestedMax: 100, ticks: { display: false }, grid: { color: 'rgba(255,255,255,0.1)' }, pointLabels: { color: '#94a3b8'} } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    function exportData() {
+        const data = JSON.stringify(localStorage);
+        navigator.clipboard.writeText(data);
+        alert("Your progress has been copied to clipboard! Paste it into the 'Import' box on your other device.");
+    }
+
+    function importData() {
+        const data = prompt("Paste your sync data here:");
+        if (data) {
+            const parsed = JSON.parse(data);
+            Object.keys(parsed).forEach(key => localStorage.setItem(key, parsed[key]));
+            location.reload();
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>
